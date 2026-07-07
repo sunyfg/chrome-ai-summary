@@ -4,6 +4,8 @@ A Chrome extension (Manifest V3) that summarizes any web page with one click. Bu
 
 ![screenshot](assets/icon.png)
 
+[中文文档](README.zh-CN.md)
+
 ## Features
 
 - **One-click summarize** — click the extension icon, press "Summarize", get a summary

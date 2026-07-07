@@ -4,6 +4,8 @@
 
 ![screenshot](assets/icon.png)
 
+[English](README.md)
+
 ## 功能特性
 
 - **一键总结** — 点击扩展图标，按「总结此页面」，立即获得摘要
