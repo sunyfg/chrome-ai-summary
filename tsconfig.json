@@ -9,11 +9,12 @@
     "./**/*.tsx"
   ],
   "compilerOptions": {
+    "types": ["chrome"],
+    "moduleResolution": "bundler",
     "paths": {
       "~*": [
         "./*"
       ]
     },
-    "baseUrl": "."
   }
 }
