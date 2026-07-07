@@ -7,10 +7,12 @@ A Chrome extension (Manifest V3) that summarizes any web page with one click. Bu
 ## Features
 
 - **One-click summarize** — click the extension icon, press "Summarize", get a summary
-- **Smart content extraction** — automatically finds the main article content, strips navigation, ads, comments, and sidebars
+- **Smart content extraction** — automatically finds the main article content, strips navigation, ads, comments, and sidebars (100k char cap)
 - **Dual AI backends** — tries Chrome's built-in experimental summarization API first, falls back to an OpenAI-compatible API
-- **Fully configurable** — custom API endpoint, model, and prompt template
+- **Fully configurable** — custom API endpoint, model, and prompt template persisted in `chrome.storage.sync`
 - **Multi-provider** — works with OpenAI, DeepSeek, Qwen (Tongyi Qianwen), or any OpenAI-compatible API
+- **Summary history** — persistent history with list/detail views, single delete (with confirmation) and clear-all, capped at 200 entries
+- **State persistence** — popup recovers extracting/summarizing state after close/reopen via `chrome.storage.local`
 
 ## Quick Start
 
@@ -42,7 +44,7 @@ bun run package
 
 ## Configuration
 
-Click the extension icon → click **Settings** in the popup header.
+Click the extension icon → click **Settings** (gear icon) in the popup header.
 
 | Field | Default | Description |
 |---|---|---|
@@ -67,26 +69,113 @@ Default prompt:
 
 ## Architecture
 
+### IPC flow
+
 ```
-Popup ──tabs.sendMessage──→ Content Script ── extracts page text
-Popup ──runtime.sendMessage──→ Background ── calls AI API, returns summary
+                    chrome.tabs.sendMessage("getPageContent")
+Popup ───────────────────────────────────────────────────→ Content Script
+                                                              │
+                                                    querySelector("article")
+                                                    → main → [role="main"]
+                                                    → body, strip noise
+                                                              │
+                                                    return plain text
+                                                              │
+                    chrome.runtime.sendMessage("summarize")   │
+Popup ───────────────────────────────────────────────────→ Background
+                                                              │
+                                   ┌──────────────────────────┤
+                                   ↓                          ↓
+                         Chrome built-in AI        OpenAI-compatible API
+                         (experimental)             (configured endpoint)
+                                   │                          │
+                                   └──────────┬───────────────┘
+                                              ↓
+                                     Save to history
+                                   (chrome.storage.local)
+                                              ↓
+                                   Save summaryResult to
+                                   chrome.storage.local
+                                   (for popup state recovery)
+                                              ↓
+                                   Send response back to popup
+                                              ↓
+                                   Popup displays summary
 ```
 
-- **[popup.tsx](popup.tsx)** — React popup UI with settings panel, summarize button, and result display
-- **[content.ts](content.ts)** — Content script injected into every page; extracts main content on request
-- **[background.ts](background.ts)** — Service worker; tries Chrome built-in AI, then falls back to the configured API
+### Entry points
 
-All user settings are persisted in `chrome.storage.sync`.
+| Source file | Extension part |
+|---|---|
+| `src/popup.tsx` | Popup UI — re-exports `Popup` from `src/popup/Popup.tsx` |
+| `src/content.ts` | Content script — injected on `http://*/*` and `https://*/*` |
+| `src/background.ts` | Service worker — persistent background script |
+| `src/options.tsx` | Options page — opened via `chrome.runtime.openOptionsPage()` |
+| `src/tabs/history.tsx` | History page — opened as a regular tab (`chrome.tabs.create()`) |
+
+### Project structure
+
+```
+src/
+├── popup.tsx              # Popup entrypoint
+├── options.tsx            # Options page entrypoint
+├── content.ts             # Content script entrypoint
+├── background.ts          # Background service worker entrypoint
+├── tabs/
+│   └── history.tsx        # History page entrypoint
+├── popup/
+│   └── Popup.tsx          # Popup UI: summarize button, progress states, result display
+├── options/
+│   └── Page.tsx           # Settings form (API endpoint, key, model, prompt)
+├── background/
+│   └── index.ts           # AI fallback chain, history save, result persistence
+├── content/
+│   └── index.ts           # Main content extraction (article → main → body)
+├── history/
+│   ├── Page.tsx           # History parent (state, routing, dialogs, toaster)
+│   └── components/
+│       ├── List.tsx                  # Scrollable history list
+│       ├── Detail.tsx                # Full summary detail view
+│       └── ConfirmDeleteDialog.tsx   # Delete confirmation dialog
+├── components/
+│   └── ui/                # shadcn/ui component library
+│       ├── button.tsx     # Variants: default/destructive/outline/secondary/ghost/link
+│       ├── card.tsx       # Card, CardHeader, CardTitle, CardDescription, CardContent
+│       ├── dialog.tsx     # Modal dialog (via @radix-ui/react-dialog)
+│       ├── input.tsx      # Text input
+│       ├── label.tsx      # Form label
+│       ├── separator.tsx  # Divider
+│       ├── scroll-area.tsx  # Scrollable container
+│       ├── toast.tsx      # Toast primitive
+│       ├── toaster.tsx    # Toast renderer (bottom-center, capsule style)
+│       └── use-toast.ts   # Toast hook + store
+├── storage/
+│   ├── history.ts         # History CRUD (load, add, delete, clear) — chrome.storage.local
+│   └── settings.ts        # Settings helpers — chrome.storage.sync
+├── types/
+│   └── index.ts           # HistoryRecord, ApiConfig, PopupStatus, PendingSummary, SummaryResult
+├── utils/
+│   ├── constants.ts       # Default API config
+│   └── format.ts          # Date/time formatting
+├── lib/
+│   └── utils.ts           # cn() — clsx + tailwind-merge utility
+└── styles/
+    └── globals.css        # Tailwind directives + CSS variable theme tokens (HSL)
+```
 
 ## Tech Stack
 
 | Layer | Tech |
 |---|---|
 | Framework | [Plasmo](https://docs.plasmo.com/) v0.90.5 |
-| UI | React 18.2, inline styles |
-| Runtime | Bun |
+| UI | React 18.2 + [shadcn/ui](https://ui.shadcn.com/) + Tailwind CSS 3.4 |
+| UI primitives | [Radix UI](https://www.radix-ui.com/) (Dialog, Label, Separator, Slot, ScrollArea, Toast) |
+| Icons | [Lucide](https://lucide.dev/) |
+| Runtime / package manager | Bun |
 | Language | TypeScript 5.3.3 |
+| Code style | Prettier + `@ianvs/prettier-plugin-sort-imports` |
 | Manifest | Chrome Manifest V3 |
+| Storage | `chrome.storage.sync` (settings), `chrome.storage.local` (history + transient state) |
 | Packaging | Plasmo built-in bundler |
 
 ## Development

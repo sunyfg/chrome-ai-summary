@@ -7,10 +7,12 @@
 ## 功能特性
 
 - **一键总结** — 点击扩展图标，按「总结此页面」，立即获得摘要
-- **智能内容提取** — 自动定位文章正文，过滤导航、广告、评论、侧边栏等干扰元素
+- **智能内容提取** — 自动定位文章正文（article → main → body），过滤导航、广告、评论、侧边栏等干扰元素，上限 10 万字符
 - **双引擎 AI** — 优先尝试 Chrome 内置实验性 AI 总结 API，不可用时自动切换至 OpenAI 兼容接口
-- **灵活配置** — 可自定义 API 地址、模型、提示词模板
+- **灵活配置** — 可自定义 API 地址、模型、提示词模板，设置通过 `chrome.storage.sync` 跨浏览器同步
 - **多供应商支持** — 兼容 OpenAI、DeepSeek、通义千问等任意 OpenAI 兼容接口
+- **历史记录** — 持久化摘要历史，支持列表/详情双视图、单条删除（含确认弹窗）、清空全部，上限 200 条
+- **状态持久化** — 关闭弹窗后重新打开，自动恢复「提取中」/「总结中」状态（通过 `chrome.storage.local`）
 
 ## 快速开始
 
@@ -42,7 +44,7 @@ bun run package
 
 ## 配置说明
 
-点击扩展图标 → 点击弹出窗口顶部的 **设置** 按钮。
+点击扩展图标 → 点击弹出窗口顶部的齿轮图标 **设置**。
 
 | 配置项 | 默认值 | 说明 |
 |---|---|---|
@@ -67,26 +69,113 @@ bun run package
 
 ## 架构说明
 
+### IPC 通信流程
+
 ```
-弹出窗口 ──tabs.sendMessage──→ 内容脚本 ── 提取页面文字
-弹出窗口 ──runtime.sendMessage──→ 后台服务 ── 调用 AI API，返回摘要
+                    chrome.tabs.sendMessage("getPageContent")
+弹出窗口 ───────────────────────────────────────────────────→ 内容脚本
+                                                              │
+                                                    querySelector("article")
+                                                    → main → [role="main"]
+                                                    → body，过滤干扰元素
+                                                              │
+                                                    返回纯文本
+                                                              │
+                    chrome.runtime.sendMessage("summarize")   │
+弹出窗口 ───────────────────────────────────────────────────→ 后台服务
+                                                              │
+                                   ┌──────────────────────────┤
+                                   ↓                          ↓
+                         Chrome 内置 AI            OpenAI 兼容 API
+                         （实验性）                  （已配置的接口地址）
+                                   │                          │
+                                   └──────────┬───────────────┘
+                                              ↓
+                                     保存到历史记录
+                                   (chrome.storage.local)
+                                              ↓
+                                     保存 summaryResult 到
+                                     chrome.storage.local
+                                     （用于弹窗状态恢复）
+                                              ↓
+                                     发送响应回弹出窗口
+                                              ↓
+                                     弹出窗口展示摘要
 ```
 
-- **[popup.tsx](popup.tsx)** — React 弹出窗口界面：设置面板、总结按钮、结果展示
-- **[content.ts](content.ts)** — 注入每个页面的内容脚本；收到请求后提取正文
-- **[background.ts](background.ts)** — Service Worker 后台服务；优先尝试 Chrome 内置 AI，失败后调用配置的 API
+### 入口文件
 
-所有用户设置通过 `chrome.storage.sync` 持久化，跨浏览器实例同步。
+| 源文件 | 扩展部分 |
+|---|---|
+| `src/popup.tsx` | 弹出窗口 UI — 重新导出 `Popup` |
+| `src/content.ts` | 内容脚本 — 注入 `http://*/*` 和 `https://*/*` |
+| `src/background.ts` | Service Worker — 持久化后台脚本 |
+| `src/options.tsx` | 设置页面 — 通过 `chrome.runtime.openOptionsPage()` 打开 |
+| `src/tabs/history.tsx` | 历史记录页面 — 通过 `chrome.tabs.create()` 打开为独立标签页 |
+
+### 项目结构
+
+```
+src/
+├── popup.tsx              # 弹出窗口入口
+├── options.tsx            # 设置页面入口
+├── content.ts             # 内容脚本入口
+├── background.ts          # 后台服务入口
+├── tabs/
+│   └── history.tsx        # 历史记录页面入口
+├── popup/
+│   └── Popup.tsx          # 弹出窗口 UI：总结按钮、状态进度、结果展示
+├── options/
+│   └── Page.tsx           # 设置表单（API 地址、密钥、模型、提示词）
+├── background/
+│   └── index.ts           # AI 引擎回退链、历史保存、结果持久化
+├── content/
+│   └── index.ts           # 页面正文提取（article → main → body）
+├── history/
+│   ├── Page.tsx           # 历史记录父组件（状态、路由、弹窗、Toast）
+│   └── components/
+│       ├── List.tsx                  # 可滚动的历史列表
+│       ├── Detail.tsx                # 完整摘要详情
+│       └── ConfirmDeleteDialog.tsx   # 删除确认弹窗
+├── components/
+│   └── ui/                # shadcn/ui 组件库
+│       ├── button.tsx     # 按钮（default/destructive/outline/secondary/ghost/link）
+│       ├── card.tsx       # Card 系列组件
+│       ├── dialog.tsx     # 模态弹窗（@radix-ui/react-dialog）
+│       ├── input.tsx      # 文本输入框
+│       ├── label.tsx      # 表单标签
+│       ├── separator.tsx  # 分隔线
+│       ├── scroll-area.tsx # 滚动容器
+│       ├── toast.tsx      # Toast 原语
+│       ├── toaster.tsx    # Toast 渲染器（底部居中、胶囊样式）
+│       └── use-toast.ts   # Toast hook + 状态管理
+├── storage/
+│   ├── history.ts         # 历史记录 CRUD（load/add/delete/clear）— chrome.storage.local
+│   └── settings.ts        # 设置存取辅助函数 — chrome.storage.sync
+├── types/
+│   └── index.ts           # HistoryRecord, ApiConfig, PopupStatus 等类型定义
+├── utils/
+│   ├── constants.ts       # 默认 API 配置
+│   └── format.ts          # 日期/时间格式化
+├── lib/
+│   └── utils.ts           # cn() — clsx + tailwind-merge 工具函数
+└── styles/
+    └── globals.css        # Tailwind 指令 + CSS 变量主题（HSL 色彩体系）
+```
 
 ## 技术栈
 
 | 层级 | 技术 |
 |---|---|
 | 框架 | [Plasmo](https://docs.plasmo.com/) v0.90.5 |
-| 界面 | React 18.2，内联样式 |
-| 运行时 | Bun |
+| 界面 | React 18.2 + [shadcn/ui](https://ui.shadcn.com/) + Tailwind CSS 3.4 |
+| UI 原语 | [Radix UI](https://www.radix-ui.com/)（Dialog、Label、Separator、Slot、ScrollArea、Toast）|
+| 图标 | [Lucide](https://lucide.dev/) |
+| 运行时 / 包管理 | Bun |
 | 语言 | TypeScript 5.3.3 |
+| 代码风格 | Prettier + `@ianvs/prettier-plugin-sort-imports` |
 | 清单 | Chrome Manifest V3 |
+| 存储 | `chrome.storage.sync`（设置跨设备同步）、`chrome.storage.local`（历史 + 临时状态）|
 | 打包 | Plasmo 内置构建工具 |
 
 ## 开发命令
