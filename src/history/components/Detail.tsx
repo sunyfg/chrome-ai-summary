@@ -1,3 +1,4 @@
+import { marked } from "marked"
 import { ArrowLeft, Copy, ExternalLink, Trash2 } from "lucide-react"
 
 import { Button } from "~src/components/ui/button"
@@ -61,9 +62,10 @@ export function Detail({
       </CardHeader>
       <Separator />
       <CardContent className="pt-6">
-        <div className="text-sm leading-relaxed whitespace-pre-wrap text-foreground">
-          {record.summary}
-        </div>
+        <div
+          className="text-sm leading-relaxed text-foreground prose prose-sm max-w-none prose-headings:font-semibold prose-a:text-primary prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-pre:bg-muted prose-pre:border"
+          dangerouslySetInnerHTML={{ __html: marked.parse(record.summary) }}
+        />
         <div className="flex gap-3 mt-6">
           <Button
             variant="default"

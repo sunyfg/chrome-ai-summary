@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { marked } from "marked"
 import { Copy, History, Plus, Settings, Sparkles } from "lucide-react"
 
 import { Button } from "~src/components/ui/button"
@@ -267,9 +268,10 @@ function Popup() {
                 <Copy className="h-3 w-3" />{copied ? "已复制" : "复制"}
               </Button>
             </div>
-            <div className="text-sm leading-relaxed whitespace-pre-wrap max-h-[300px] overflow-y-auto text-foreground">
-              {summary}
-            </div>
+            <div
+              className="text-sm leading-relaxed max-h-[300px] overflow-y-auto text-foreground prose prose-sm max-w-none prose-headings:font-semibold prose-a:text-primary prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-pre:bg-muted prose-pre:border"
+              dangerouslySetInnerHTML={{ __html: marked.parse(summary) }}
+            />
           </CardContent>
         </Card>
       )}
