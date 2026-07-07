@@ -63,7 +63,7 @@ export function Detail({
       <Separator />
       <CardContent className="pt-6">
         <div
-          className="text-sm leading-relaxed text-foreground prose prose-sm max-w-none prose-headings:font-semibold prose-a:text-primary prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-pre:bg-muted prose-pre:border"
+          className="text-sm leading-relaxed text-foreground prose prose-sm max-w-none"
           dangerouslySetInnerHTML={{ __html: marked.parse(record.summary) }}
         />
         <div className="flex gap-3 mt-6">

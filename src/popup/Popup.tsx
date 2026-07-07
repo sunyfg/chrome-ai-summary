@@ -269,7 +269,7 @@ function Popup() {
               </Button>
             </div>
             <div
-              className="text-sm leading-relaxed max-h-[300px] overflow-y-auto text-foreground prose prose-sm max-w-none prose-headings:font-semibold prose-a:text-primary prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-pre:bg-muted prose-pre:border"
+              className="text-sm leading-relaxed max-h-[300px] overflow-y-auto text-foreground prose prose-sm max-w-none"
               dangerouslySetInnerHTML={{ __html: marked.parse(summary) }}
             />
           </CardContent>

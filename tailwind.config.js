@@ -65,7 +65,31 @@ module.exports = {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out"
       }
+    },
+    typography: {
+      DEFAULT: {
+        css: {
+          "--tw-prose-body": "hsl(var(--foreground))",
+          "--tw-prose-headings": "hsl(var(--foreground))",
+          "--tw-prose-links": "hsl(var(--primary))",
+          "--tw-prose-code": "hsl(var(--foreground))",
+          "--tw-prose-bold": "hsl(var(--foreground))",
+          "--tw-prose-quotes": "hsl(var(--foreground))",
+          "--tw-prose-pre-bg": "hsl(var(--muted))",
+          code: {
+            backgroundColor: "hsl(var(--muted))",
+            paddingLeft: "4px",
+            paddingRight: "4px",
+            paddingTop: "2px",
+            paddingBottom: "2px",
+            borderRadius: "4px",
+            fontSize: "0.875em"
+          },
+          "code::before": { content: '""' },
+          "code::after": { content: '""' }
+        }
+      }
     }
   },
-  plugins: [require("tailwindcss-animate")]
+  plugins: [require("@tailwindcss/typography"), require("tailwindcss-animate")]
 }
