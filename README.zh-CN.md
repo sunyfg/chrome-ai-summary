@@ -67,6 +67,21 @@ bun run package
 | DeepSeek | `https://api.deepseek.com/v1/chat/completions` | `deepseek-chat` |
 | 阿里通义千问 | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen-plus`、`qwen-turbo` |
 
+## 界面截图
+
+| 弹窗（空闲） | 弹窗（总结中） | 弹窗（结果） |
+|---|---|---|
+| ![Popup idle](screenshots/screenshot-20260707-152610.png) | ![Popup summarizing](screenshots/screenshot-20260707-152753.png) | ![Popup result](screenshots/screenshot-20260707-152829.png) |
+| | | |
+
+| 设置页面 | 历史列表 | 历史详情 |
+|---|---|---|
+| ![Settings](screenshots/screenshot-20260707-152633.png) | ![History list](screenshots/screenshot-20260707-152647.png) | ![History detail](screenshots/screenshot-20260707-153425.png) |
+
+| 弹窗（错误） | | |
+|---|---|---|
+| ![Popup error](screenshots/screenshot-20260707-152712.png) | | |
+
 ## 架构说明
 
 ### IPC 通信流程

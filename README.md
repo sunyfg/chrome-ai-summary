@@ -67,6 +67,21 @@ Default prompt:
 | DeepSeek | `https://api.deepseek.com/v1/chat/completions` | `deepseek-chat` |
 | Qwen (阿里通义千问) | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen-plus`, `qwen-turbo` |
 
+## Screenshots
+
+| Popup (idle) | Popup (summarizing) | Popup (result) |
+|---|---|---|
+| ![Popup idle](screenshots/screenshot-20260707-152610.png) | ![Popup summarizing](screenshots/screenshot-20260707-152753.png) | ![Popup result](screenshots/screenshot-20260707-152829.png) |
+| | | |
+
+| Settings page | History list | History detail |
+|---|---|---|
+| ![Settings](screenshots/screenshot-20260707-152633.png) | ![History list](screenshots/screenshot-20260707-152647.png) | ![History detail](screenshots/screenshot-20260707-153425.png) |
+
+| Popup (error) | | |
+|---|---|---|
+| ![Popup error](screenshots/screenshot-20260707-152712.png) | | |
+
 ## Architecture
 
 ### IPC flow
