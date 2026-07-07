@@ -1,22 +1,20 @@
-import type { PlasmoCSConfig } from "plasmo"
-
-export const config: PlasmoCSConfig = {
-  matches: ["http://*/*", "https://*/*"]
+try {
+  chrome.runtime.onMessage.addListener((
+    message: { action: string },
+    _sender: chrome.runtime.MessageSender,
+    sendResponse: (response: Record<string, unknown>) => void
+  ) => {
+    if (message.action === "getPageContent") {
+      sendResponse({ content: extractContent() })
+    }
+    return true
+  })
+} catch {
+  // Extension context was invalidated (extension reloaded/updated).
+  // The content script will be re-injected on next page load.
 }
 
-chrome.runtime.onMessage.addListener((
-  message: { action: string },
-  _sender: chrome.runtime.MessageSender,
-  sendResponse: (response: Record<string, unknown>) => void
-) => {
-  if (message.action === "getPageContent") {
-    sendResponse({ content: extractContent() })
-  }
-  return true // Keep channel open for async
-})
-
 function extractContent(): string {
-  // Prefer semantic content containers
   const article =
     document.querySelector("article") ||
     document.querySelector("main") ||
@@ -24,7 +22,6 @@ function extractContent(): string {
 
   const source = (article || document.body).cloneNode(true) as HTMLElement
 
-  // Strip non-content elements
   const removeSelectors = [
     "script", "style", "noscript", "iframe", "svg",
     "nav", "header", "footer", "aside",
@@ -43,7 +40,7 @@ function extractContent(): string {
     .replace(/\n{3,}/g, "\n\n")
     .replace(/^\s+|\s+$/gm, "")
     .trim()
-    .slice(0, 100000) // Cap at 100k chars
+    .slice(0, 100000)
 }
 
 export {}

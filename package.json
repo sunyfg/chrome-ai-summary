@@ -24,6 +24,6 @@
   },
   "manifest": {
     "host_permissions": ["https://*/*", "http://*/*"],
-    "permissions": ["activeTab", "storage"]
+    "permissions": ["activeTab", "storage", "scripting"]
   }
 }

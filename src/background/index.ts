@@ -1,38 +1,40 @@
-interface ApiConfig {
-  apiEndpoint: string
-  apiKey: string
-  model: string
-  prompt: string
+import { addHistory } from "~src/storage/history"
+import type { ApiConfig } from "~src/types"
+import { DEFAULT_API_CONFIG } from "~src/utils/constants"
+
+/* ===== Message listener ===== */
+
+interface SummarizeMessage {
+  action: "summarize"
+  text: string
+  pageTitle?: string
+  pageUrl?: string
+  config?: Partial<ApiConfig>
 }
 
-const DEFAULT_CONFIG: ApiConfig = {
-  apiEndpoint: "https://api.openai.com/v1/chat/completions",
-  apiKey: "",
-  model: "gpt-4o-mini",
-  prompt: "请用中文总结以下网页内容，提取核心要点，保持简洁明了：\n\n{content}"
-}
-
-// Listen for summarize requests from popup
 chrome.runtime.onMessage.addListener((
-  message: { action: string; text?: string; config?: Partial<ApiConfig> },
+  message: SummarizeMessage,
   _sender: chrome.runtime.MessageSender,
   sendResponse: (response: Record<string, unknown>) => void
 ) => {
   if (message.action === "summarize" && message.text) {
-    handleSummarize(message.text, message.config)
+    handleSummarize(message.text, message.pageTitle, message.pageUrl, message.config)
       .then(sendResponse)
       .catch((err: Error) => sendResponse({ error: err.message }))
-    return true // Async response
+    return true
   }
 })
 
 async function handleSummarize(
   text: string,
+  pageTitle?: string,
+  pageUrl?: string,
   configOverride?: Partial<ApiConfig>
 ): Promise<{ summary: string }> {
   // 1. Try Chrome built-in AI
   const chromeSummary = await tryChromeBuiltInAI(text)
   if (chromeSummary !== null) {
+    await addHistory(pageTitle || "未知页面", pageUrl || "", chromeSummary)
     return { summary: chromeSummary }
   }
 
@@ -45,26 +47,31 @@ async function handleSummarize(
   ])
 
   const config: ApiConfig = {
-    apiEndpoint: stored.apiEndpoint || DEFAULT_CONFIG.apiEndpoint,
-    apiKey: stored.apiKey || DEFAULT_CONFIG.apiKey,
-    model: stored.model || DEFAULT_CONFIG.model,
-    prompt: stored.prompt || DEFAULT_CONFIG.prompt,
+    apiEndpoint: stored.apiEndpoint || DEFAULT_API_CONFIG.apiEndpoint,
+    apiKey: stored.apiKey || DEFAULT_API_CONFIG.apiKey,
+    model: stored.model || DEFAULT_API_CONFIG.model,
+    prompt: stored.prompt || DEFAULT_API_CONFIG.prompt,
     ...configOverride
   }
 
   if (!config.apiKey) {
     return {
       summary:
-        "⚠️ 未配置 API Key\n\n请点击「设置」按钮，在弹出页面中填入 API Key 后重试。\n\n支持任何 OpenAI 兼容接口（如 OpenAI、DeepSeek、通义千问等）。"
+        "⚠️ 未配置 API Key\n\n请点击齿轮图标 →「设置」，在选项页中填入 API Key 后重试。\n\n支持任何 OpenAI 兼容接口（如 OpenAI、DeepSeek、通义千问等）。"
     }
   }
 
   // 3. Call the API
   const summary = await callAIAPI(text, config)
+
+  // 4. Save to history
+  await addHistory(pageTitle || "未知页面", pageUrl || "", summary)
+
   return { summary }
 }
 
-/** Try Chrome's built-in experimental summarization API */
+/* ===== Chrome built-in AI (experimental) ===== */
+
 async function tryChromeBuiltInAI(text: string): Promise<string | null> {
   try {
     const chromeAI = (chrome as any).aiOriginTrial?.summarizer
@@ -83,9 +90,10 @@ async function tryChromeBuiltInAI(text: string): Promise<string | null> {
   return null
 }
 
-/** Call an OpenAI-compatible chat completion API */
+/* ===== OpenAI-compatible API call ===== */
+
 async function callAIAPI(text: string, config: ApiConfig): Promise<string> {
-  const endpoint = config.apiEndpoint.replace(/\/+$/, "") // Trim trailing slash
+  const endpoint = config.apiEndpoint.replace(/\/+$/, "")
   const prompt = config.prompt.replace("{content}", text.slice(0, 80000))
 
   const response = await fetch(endpoint, {
