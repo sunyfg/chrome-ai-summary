@@ -14,3 +14,19 @@ export interface ApiConfig {
 }
 
 export type PopupStatus = "idle" | "extracting" | "summarizing" | "done" | "error"
+
+export interface PendingSummary {
+  tabId: number
+  tabUrl: string
+  pageTitle: string
+  status: "extracting" | "summarizing"
+  startedAt: number
+}
+
+export interface SummaryResult {
+  tabUrl: string
+  pageTitle: string
+  summary: string
+  error?: string
+  completedAt: number
+}

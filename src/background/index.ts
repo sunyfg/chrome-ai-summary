@@ -35,6 +35,7 @@ async function handleSummarize(
   const chromeSummary = await tryChromeBuiltInAI(text)
   if (chromeSummary !== null) {
     await addHistory(pageTitle || "未知页面", pageUrl || "", chromeSummary)
+    await saveResult({ pageTitle, pageUrl: pageUrl || "", summary: chromeSummary })
     return { summary: chromeSummary }
   }
 
@@ -55,10 +56,10 @@ async function handleSummarize(
   }
 
   if (!config.apiKey) {
-    return {
-      summary:
-        "⚠️ 未配置 API Key\n\n请点击齿轮图标 →「设置」，在选项页中填入 API Key 后重试。\n\n支持任何 OpenAI 兼容接口（如 OpenAI、DeepSeek、通义千问等）。"
-    }
+    const msg =
+      "⚠️ 未配置 API Key\n\n请点击齿轮图标 →「设置」，在选项页中填入 API Key 后重试。\n\n支持任何 OpenAI 兼容接口（如 OpenAI、DeepSeek、通义千问等）。"
+    await saveResult({ pageTitle, pageUrl: pageUrl || "", summary: msg })
+    return { summary: msg }
   }
 
   // 3. Call the API
@@ -66,8 +67,27 @@ async function handleSummarize(
 
   // 4. Save to history
   await addHistory(pageTitle || "未知页面", pageUrl || "", summary)
+  await saveResult({ pageTitle, pageUrl: pageUrl || "", summary })
 
   return { summary }
+}
+
+async function saveResult(params: {
+  pageTitle?: string
+  pageUrl: string
+  summary: string
+  error?: string
+}): Promise<void> {
+  await chrome.storage.local.set({
+    summaryResult: {
+      tabUrl: params.pageUrl,
+      pageTitle: params.pageTitle || "未知页面",
+      summary: params.summary,
+      error: params.error,
+      completedAt: Date.now()
+    },
+    pendingSummary: undefined
+  })
 }
 
 /* ===== Chrome built-in AI (experimental) ===== */

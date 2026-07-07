@@ -3,7 +3,7 @@
 ## Stack
 
 - **Framework**: Plasmo v0.90.5 (Chrome extension framework, Manifest V3)
-- **UI**: React 18.2 + inline styles (no CSS modules, no Tailwind)
+- **UI**: React 18.2 + [shadcn/ui](https://ui.shadcn.com/) component library + Tailwind CSS 3.4
 - **Runtime**: Bun (lockfile: `bun.lock`). README and CI reference `pnpm` but the project uses bun.
 - **TypeScript**: 5.3.3, `tsconfig.json` extends `plasmo/templates/tsconfig.base`
 
@@ -68,10 +68,39 @@ The `src/tabs/history.tsx` page has two views: a list view with all records (sho
 
 Prettier with `@ianvs/prettier-plugin-sort-imports`: `semi: false`, `singleQuote: false`, `trailingComma: "none"`, `bracketSameLine: true`. Import order: builtins → third-party → @plasmo/\* → @plasmohq/\* → ~\* → relative.
 
+## UI Framework (shadcn/ui + Tailwind CSS)
+
+Tailwind config at `tailwind.config.js`, PostCSS at `postcss.config.js`. Global CSS with CSS variables for theme tokens lives in `src/styles/globals.css` and is imported by each extension page entrypoint (`src/popup.tsx`, `src/options.tsx`, `src/tabs/history.tsx`).
+
+All shadcn/ui components are in `src/components/ui/`. The `cn()` utility (`src/lib/utils.ts`) merges Tailwind classes via `clsx` + `tailwind-merge`. Radix UI primitives provide accessible behavior.
+
+Key components:
+- **Button** — `src/components/ui/button.tsx` (variants: default/destructive/outline/secondary/ghost/link, sizes: default/sm/lg/icon)
+- **Card** — `src/components/ui/card.tsx` (Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter)
+- **Dialog** — `src/components/ui/dialog.tsx` (modal via `@radix-ui/react-dialog`)
+- **Input** — `src/components/ui/input.tsx`
+- **Label** — `src/components/ui/label.tsx`
+- **Separator** — `src/components/ui/separator.tsx`
+- **Toast** — `src/hooks/use-toast.ts` (hook + store), `src/components/ui/toast.tsx` (Radix primitive), `src/components/ui/toaster.tsx` (renderer)
+- **ScrollArea** — `src/components/ui/scroll-area.tsx`
+
+Icons via `lucide-react`.
+
+### Adding new shadcn/ui components
+
+```bash
+npx shadcn@latest add <component-name>
+# Or create manually following the pattern in src/components/ui/
+```
+
+### CSS variables (light theme)
+
+Defined in `src/styles/globals.css` under `:root`. Uses HSL color format. Theme tokens: background, foreground, primary, secondary, muted, accent, destructive, card, popover, border, input, ring, radius.
+
 ## Conventions
 
 - React components: PascalCase, `.tsx`, default-export for each entrypoint.
-- Inline `React.CSSProperties` objects for styles (no CSS files).
+- UI uses shadcn/ui components with Tailwind CSS utility classes (via `cn()`). No inline style objects or CSS modules. Icons via `lucide-react`.
 - Extension config embedded in `package.json` under `"manifest"` key (Plasmo convention).
 - Settings stored in `chrome.storage.sync` (cross-device). History in `chrome.storage.local` (larger quota).
 - Content extraction tries content script first (`chrome.tabs.sendMessage`), falls back to `chrome.scripting.executeScript` injection if content script is not available.
