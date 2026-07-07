@@ -1,3 +1,3 @@
 import "~src/styles/globals.css"
-import OptionsPage from "./options/OptionsPage"
-export default OptionsPage
+import Page from "./options/Page"
+export default Page

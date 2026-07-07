@@ -16,14 +16,14 @@ import {
   DialogTitle
 } from "~src/components/ui/dialog"
 import { Toaster } from "~src/components/ui/toaster"
+import { toast } from "~src/components/ui/use-toast"
 import { ConfirmDeleteDialog } from "~src/history/components/ConfirmDeleteDialog"
-import { Detail } from "~src/history/Detail"
-import { List } from "~src/history/List"
-import { toast } from "~src/hooks/use-toast"
+import { Detail } from "~src/history/components/Detail"
+import { List } from "~src/history/components/List"
 import { clearHistory, deleteHistory, loadHistory } from "~src/storage/history"
 import type { HistoryRecord } from "~src/types"
 
-function HistoryPage() {
+function Page() {
   const [records, setRecords] = useState<HistoryRecord[]>([])
   const [loaded, setLoaded] = useState(false)
   const [selected, setSelected] = useState<HistoryRecord | null>(null)
@@ -100,7 +100,6 @@ function HistoryPage() {
         </Card>
       )}
 
-      {/* Shared dialogs (rendered outside conditional branches so they work from both views) */}
       <ConfirmDeleteDialog
         deleteId={confirmDeleteId}
         recordTitle={
@@ -122,9 +121,7 @@ function HistoryPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>确认清空</DialogTitle>
-            <DialogDescription>
-              确定要清空全部历史记录吗？此操作不可撤销。
-            </DialogDescription>
+            <DialogDescription>确定要清空全部历史记录吗？此操作不可撤销。</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmClear(false)}>
@@ -142,4 +139,4 @@ function HistoryPage() {
   )
 }
 
-export default HistoryPage
+export default Page

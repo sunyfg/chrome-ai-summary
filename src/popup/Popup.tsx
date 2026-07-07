@@ -5,19 +5,19 @@ import { Button } from "~src/components/ui/button"
 import { Card, CardContent } from "~src/components/ui/card"
 import { Separator } from "~src/components/ui/separator"
 import { Toaster } from "~src/components/ui/toaster"
-import { toast } from "~src/hooks/use-toast"
+import { toast } from "~src/components/ui/use-toast"
 import type { HistoryRecord, PendingSummary, PopupStatus, SummaryResult } from "~src/types"
 import { formatTimestamp } from "~src/utils/format"
 
 const PENDING_KEY = "pendingSummary"
 const RESULT_KEY = "summaryResult"
 
-function IndexPopup() {
+function Popup() {
   const [status, setStatus] = useState<PopupStatus>("idle")
   const [summary, setSummary] = useState("")
   const [errorMsg, setErrorMsg] = useState("")
   const [copied, setCopied] = useState(false)
-  const [recovering, setRecovering] = useState(true) // true while restoring on mount
+  const [recovering, setRecovering] = useState(true)
 
   const [history, setHistory] = useState<HistoryRecord[]>([])
   const [historyLoaded, setHistoryLoaded] = useState(false)
@@ -39,7 +39,6 @@ function IndexPopup() {
       const pending = storage[PENDING_KEY] as PendingSummary | undefined
       const result = storage[RESULT_KEY] as SummaryResult | undefined
 
-      // Case 1: a completed result for this tab exists
       if (result && urlsMatch(result.tabUrl, currentUrl)) {
         if (result.error) {
           setErrorMsg(result.error)
@@ -48,17 +47,12 @@ function IndexPopup() {
           setSummary(result.summary)
           setStatus("done")
         }
-        // Clear the result so it doesn't show again
         await chrome.storage.local.remove(RESULT_KEY)
-      }
-      // Case 2: a pending summary for this tab exists
-      else if (pending && currentId === pending.tabId && urlsMatch(pending.tabUrl, currentUrl)) {
+      } else if (pending && currentId === pending.tabId && urlsMatch(pending.tabUrl, currentUrl)) {
         setStatus(pending.status)
         setRecovering(false)
-        return // skip the recovering=false below — polling will set it later
-      }
-      // Case 3: stale pending/result — clean up
-      else {
+        return
+      } else {
         if (pending) await chrome.storage.local.remove(PENDING_KEY)
         if (result) await chrome.storage.local.remove(RESULT_KEY)
       }
@@ -191,7 +185,6 @@ function IndexPopup() {
 
       await persistPending(tab.id, tab.url, tab.title, "extracting")
 
-      // Try content script first
       let content: string | undefined
       try {
         const contentRes = (await chrome.tabs.sendMessage(tab.id, {
@@ -245,62 +238,33 @@ function IndexPopup() {
 
   return (
     <div className="w-[380px] p-4 bg-white">
-      {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-foreground" />
-          <span className="font-semibold text-base tracking-tight">
-            AI 页面总结
-          </span>
+          <span className="font-semibold text-base tracking-tight">AI 页面总结</span>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={openOptions}
-          className="h-8 w-8"
-          title="设置">
+        <Button variant="ghost" size="icon" onClick={openOptions} className="h-8 w-8" title="设置">
           <Settings className="h-4 w-4" />
         </Button>
       </div>
 
-      {/* Main Action Button */}
-      <Button
-        className="w-full gap-2 mb-3 h-11 text-base font-medium"
-        onClick={handleSummarize}
-        disabled={isLoading}>
+      <Button className="w-full gap-2 mb-3 h-11 text-base font-medium" onClick={handleSummarize} disabled={isLoading}>
         {status === "extracting" ? (
-          <>
-            <Plus className="h-4 w-4 animate-spin" />
-            正在提取页面内容...
-          </>
+          <><Plus className="h-4 w-4 animate-spin" />正在提取页面内容...</>
         ) : status === "summarizing" ? (
-          <>
-            <Sparkles className="h-4 w-4 animate-pulse" />
-            AI 正在总结...
-          </>
+          <><Sparkles className="h-4 w-4 animate-pulse" />AI 正在总结...</>
         ) : (
-          <>
-            <Sparkles className="h-4 w-4" />
-            总结此页面
-          </>
+          <><Sparkles className="h-4 w-4" />总结此页面</>
         )}
       </Button>
 
-      {/* Summary Result */}
       {status === "done" && summary && (
         <Card className="mb-3">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-muted-foreground tracking-wider uppercase">
-                总结结果
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 text-xs"
-                onClick={handleCopy}>
-                <Copy className="h-3 w-3" />
-                {copied ? "已复制" : "复制"}
+              <span className="text-xs font-medium text-muted-foreground tracking-wider uppercase">总结结果</span>
+              <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={handleCopy}>
+                <Copy className="h-3 w-3" />{copied ? "已复制" : "复制"}
               </Button>
             </div>
             <div className="text-sm leading-relaxed whitespace-pre-wrap max-h-[300px] overflow-y-auto text-foreground">
@@ -310,7 +274,6 @@ function IndexPopup() {
         </Card>
       )}
 
-      {/* Error */}
       {status === "error" && (
         <Card className="mb-3 border-destructive/50 bg-destructive/5">
           <CardContent className="p-3 text-sm text-destructive whitespace-pre-wrap leading-relaxed">
@@ -319,7 +282,6 @@ function IndexPopup() {
         </Card>
       )}
 
-      {/* History Section */}
       <Separator className="my-3" />
 
       <div>
@@ -329,40 +291,24 @@ function IndexPopup() {
             <span className="text-sm font-medium">历史记录</span>
           </div>
           {historyLoaded && history.length > 0 && (
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto p-0 text-xs font-medium"
-              onClick={openHistoryPage}>
+            <Button variant="link" size="sm" className="h-auto p-0 text-xs font-medium" onClick={openHistoryPage}>
               查看全部
             </Button>
           )}
         </div>
 
-        {!historyLoaded && (
-          <p className="text-center text-sm text-muted-foreground py-4">加载中...</p>
-        )}
-        {historyLoaded && history.length === 0 && (
-          <p className="text-center text-sm text-muted-foreground py-4">暂无历史记录</p>
-        )}
+        {!historyLoaded && <p className="text-center text-sm text-muted-foreground py-4">加载中...</p>}
+        {historyLoaded && history.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">暂无历史记录</p>}
 
         {historyLoaded && recent.length > 0 && (
           <div className="flex flex-col gap-2">
             {recent.map((r) => (
-              <Card
-                key={r.id}
-                className="cursor-pointer hover:bg-accent/50 transition-colors"
-                onClick={openHistoryPage}>
+              <Card key={r.id} className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={openHistoryPage}>
                 <CardContent className="p-2.5">
-                  <div className="text-sm font-medium truncate mb-0.5">
-                    {r.pageTitle}
-                  </div>
-                  <div className="text-xs text-muted-foreground mb-1">
-                    {formatTimestamp(r.timestamp)}
-                  </div>
+                  <div className="text-sm font-medium truncate mb-0.5">{r.pageTitle}</div>
+                  <div className="text-xs text-muted-foreground mb-1">{formatTimestamp(r.timestamp)}</div>
                   <div className="text-xs text-muted-foreground/80 leading-relaxed truncate">
-                    {r.summary.slice(0, 100)}
-                    {r.summary.length > 100 ? "..." : ""}
+                    {r.summary.slice(0, 100)}{r.summary.length > 100 ? "..." : ""}
                   </div>
                 </CardContent>
               </Card>
@@ -371,15 +317,10 @@ function IndexPopup() {
         )}
       </div>
 
-      {/* Footer Hint */}
       {status === "idle" && (
         <p className="text-xs text-muted-foreground/60 text-center mt-4 mb-0 leading-relaxed">
           点击按钮一键总结，摘要保存至
-          <Button
-            variant="link"
-            size="sm"
-            className="h-auto p-0 text-xs font-medium mx-1"
-            onClick={openHistoryPage}>
+          <Button variant="link" size="sm" className="h-auto p-0 text-xs font-medium mx-1" onClick={openHistoryPage}>
             历史记录
           </Button>
         </p>
@@ -390,7 +331,6 @@ function IndexPopup() {
   )
 }
 
-/** Compare two URLs ignoring protocol (http vs https) and trailing slash. */
 function urlsMatch(a: string, b: string): boolean {
   try {
     const ua = new URL(a)
@@ -401,4 +341,4 @@ function urlsMatch(a: string, b: string): boolean {
   }
 }
 
-export default IndexPopup
+export default Popup

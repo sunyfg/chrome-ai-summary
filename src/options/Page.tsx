@@ -12,10 +12,10 @@ import {
 import { Input } from "~src/components/ui/input"
 import { Label } from "~src/components/ui/label"
 import { Toaster } from "~src/components/ui/toaster"
-import { toast } from "~src/hooks/use-toast"
+import { toast } from "~src/components/ui/use-toast"
 import { DEFAULT_API_CONFIG } from "~src/utils/constants"
 
-function OptionsPage() {
+function Page() {
   const [apiEndpoint, setApiEndpoint] = useState(DEFAULT_API_CONFIG.apiEndpoint)
   const [apiKey, setApiKey] = useState("")
   const [model, setModel] = useState(DEFAULT_API_CONFIG.model)
@@ -48,7 +48,6 @@ function OptionsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          {/* API Configuration */}
           <fieldset>
             <legend className="text-xs font-semibold text-primary uppercase tracking-wider mb-3">
               API 接口配置
@@ -85,7 +84,6 @@ function OptionsPage() {
             </div>
           </fieldset>
 
-          {/* Prompt Template */}
           <fieldset>
             <legend className="text-xs font-semibold text-primary uppercase tracking-wider mb-3">
               提示词模板
@@ -116,4 +114,4 @@ function OptionsPage() {
   )
 }
 
-export default OptionsPage
+export default Page
